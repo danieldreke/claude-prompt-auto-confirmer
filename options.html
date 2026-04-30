@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Claude Prompt Auto-Confirmer</title>
+  <style>
+    :root {
+      --page: #e8e8e8; --panel: #fff; --text: #111; --sub: #555;
+      --border: #bbb; --btn-bg: #f9f9f9; --btn-face: #e8e8e8; --btn-hover: #d8d8d8; --input-bg: #fff; --link: #2563eb;
+      --badge-bg: #dcfce7; --badge-text: #166534;
+      --warn-border: #f59e0b; --warn-bg: #fffbeb;
+    }
+    .dark {
+      --page: #1c1c1c; --panel: #2e2e2e; --text: #f0f0f0; --sub: #bbb;
+      --border: #555; --btn-bg: #2a2a2a; --btn-face: #444; --btn-hover: #666; --input-bg: #222; --link: #60a5fa;
+      --badge-bg: #14532d; --badge-text: #86efac;
+      --warn-border: #f59e0b; --warn-bg: #292318;
+    }
+    html { min-height: 100vh; background: var(--page); }
+    body {
+      font-family: system-ui, sans-serif; background: var(--page); color: var(--text);
+      min-height: 100vh; margin: 0; display: flex; align-items: center; justify-content: center;
+      padding: 24px; box-sizing: border-box;
+    }
+    .panel { background: var(--panel); border-radius: 12px; border: 1px solid var(--border); padding: 20px 24px; width: 100%; max-width: 440px; }
+    label { display: block; font-size: 0.875rem; color: var(--sub); margin-bottom: 4px; }
+    input[type="text"], input:not([type]) {
+      width: 100%; box-sizing: border-box;
+      padding: 6px 9px; font-family: monospace; font-size: 0.875rem;
+      border: 1px solid var(--border); border-radius: 4px; margin-bottom: 8px;
+      background: var(--input-bg); color: var(--text);
+    }
+    input:focus { outline: none; border-color: var(--sub); }
+    .row { display: flex; gap: 8px; align-items: center; }
+    button { padding: 6px 12px; font-size: 0.875rem; border-radius: 4px; cursor: pointer; border: 1px solid var(--border); background: var(--btn-face); color: var(--text); }
+    button:hover { background: var(--btn-hover); }
+    #theme { padding: 5px 7px; display: flex; align-items: center; }
+    .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 4px; }
+    .header h1 { margin: 0; font-size: 1rem; font-weight: 600; }
+    .subtitle { margin: 0 0 20px; font-size: 0.8rem; color: var(--sub); }
+    #status { font-size: 0.8rem; color: var(--sub); }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--text); cursor: pointer; user-select: none; width: fit-content; margin-bottom: 8px; }
+    .check-row input[type="checkbox"] { margin: 0; cursor: pointer; accent-color: var(--sub); }
+    .badge { font-size: 0.7rem; font-weight: 600; padding: 2px 6px; border-radius: 999px; background: var(--badge-bg); color: var(--badge-text); letter-spacing: 0.02em; margin-left: 4px; }
+    .field-desc { font-size: 0.8rem; color: var(--sub); margin: 0 0 12px; line-height: 1.5; }
+    .field-note { font-size: 0.8rem; color: var(--sub); margin: 0 0 12px; line-height: 1.5; padding: 6px 10px; border-left: 3px solid var(--warn-border); background: var(--warn-bg); border-radius: 0 4px 4px 0; }
+    a { color: var(--link); }
+    a::after { content: ' ↗'; font-size: 0.7em; }
+    .pin-section { display: none; margin-top: 8px; padding: 12px; background: var(--btn-bg); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 0; }
+    .pin-section.visible { display: block; }
+    .pin-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    #pin-display { font-family: monospace; font-size: 1.1rem; letter-spacing: 0.15em; color: var(--text); }
+    .url-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .open-settings { font-size: 0.875rem; color: var(--text); text-decoration: none; border: 1px solid var(--border); background: var(--btn-face); padding: 6px 12px; border-radius: 4px; cursor: pointer; display: inline-block; }
+    .open-settings:hover { background: var(--btn-hover); }
+    details {
+      margin-top: 20px; border-top: 1px solid var(--border);
+      margin-left: -24px; margin-right: -24px; margin-bottom: -20px;
+      padding: 12px 24px 16px; background: var(--btn-bg);
+      border-radius: 0 0 12px 12px;
+    }
+    summary {
+      font-size: 0.875rem; color: var(--sub); cursor: pointer; user-select: none;
+      list-style: none; display: flex; align-items: center; gap: 8px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::before { content: '›'; font-size: 1rem; transition: transform 0.15s; display: inline-block; }
+    details[open] summary::before { transform: rotate(90deg); }
+    .advanced-inner { margin-top: 12px; }
+    .input-hint { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--sub); line-height: 1.5; }
+    #search-url {
+      flex: 1; margin-bottom: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      cursor: default; user-select: all;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="header">
+      <h1>Claude Prompt Auto-Confirmer</h1>
+      <button id="theme" title="Toggle dark mode"></button>
+    </div>
+    <p class="subtitle">Auto-confirms Claude prompts you entered in the address bar.</p>
+
+    <label class="check-row">
+      <input type="checkbox" id="require-pin">
+      Require a PIN <span class="badge">Recommended</span>
+    </label>
+    <p class="field-desc">Ensures the extension only auto-confirms prompts you initiated yourself.</p>
+    <p class="field-note">Note: if you use Claude with integrations, a malicious site could use <a href="https://en.wikipedia.org/wiki/Prompt_injection" target="_blank" rel="noopener noreferrer">prompt injection</a> to cause real damage like deleting files — the PIN prevents this.</p>
+
+    <div class="pin-section" id="pin-section">
+      <label>Your PIN:</label>
+      <div class="pin-row">
+        <span id="pin-display"></span>
+        <button id="new-pin">Generate new PIN</button>
+      </div>
+      <label for="search-url">Update your search engine URL to include the PIN:</label>
+      <div class="url-row">
+        <input id="search-url" readonly>
+        <button id="copy-url">Copy</button>
+      </div>
+      <button class="open-settings" id="open-settings">Open search engine settings ↗</button>
+    </div>
+
+    <details>
+      <summary>Extension not working?</summary>
+      <div class="advanced-inner">
+        <ul class="field-desc" style="margin: 0 0 12px; padding-left: 18px;">
+          <li>If the PIN is enabled, make sure your search engine URL includes the correct PIN — without it the extension will not confirm any prompts.</li>
+          <li>Claude may have changed their send button after an update. Enter the new CSS selector:
+            <div style="margin-top: 8px;">
+              <label for="selector">Claude's send button CSS selector:</label>
+              <input id="selector" spellcheck="false" placeholder='e.g. button[aria-label="Send message"]'>
+              <small class="input-hint">To find the selector: right-click Claude's send button → Inspect → copy the aria-label value and update the selector above.</small>
+            </div>
+          </li>
+        </ul>
+        <div class="row">
+          <button id="save">Save</button>
+          <button id="reset">Reset to default</button>
+          <span id="status"></span>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
