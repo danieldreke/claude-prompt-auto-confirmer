@@ -5,7 +5,7 @@
 A Chrome extension that auto-confirms Claude prompts entered in your browser's address bar — no manual confirmation click needed.
 
 ![alt text](screenshots/options-dark.png)
-![alt text](screenshots/options-light.png)
+<!-- ![alt text](screenshots/options-light.png) -->
 
 ## How it works
 
