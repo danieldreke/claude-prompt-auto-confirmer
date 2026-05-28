@@ -54,6 +54,9 @@
     .pin-section.visible { display: block; }
     .pin-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     #pin-display { font-family: monospace; font-size: 1.1rem; letter-spacing: 0.15em; color: var(--text); }
+    #pin-input { display: none; width: 5.5ch; font-size: 1.1rem; letter-spacing: 0.15em; padding: 2px 0; margin-bottom: 0; text-align: center; }
+    .pin-row.editing #pin-display { display: none; }
+    .pin-row.editing #pin-input { display: inline-block; }
     .url-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
     .open-settings { font-size: 0.875rem; color: var(--text); text-decoration: none; border: 1px solid var(--border); background: var(--btn-face); padding: 6px 12px; border-radius: 4px; cursor: pointer; display: inline-block; }
     .open-settings:hover { background: var(--btn-hover); }
@@ -101,6 +104,8 @@
       <label>Your PIN:</label>
       <div class="pin-row">
         <span id="pin-display"></span>
+        <input id="pin-input" type="text" maxlength="4" inputmode="numeric" autocomplete="off">
+        <button id="set-pin">Set PIN manually</button>
         <button id="new-pin">Generate new PIN</button>
       </div>
       <label for="search-url">Update your search engine URL to include the PIN:</label>

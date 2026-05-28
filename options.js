@@ -7,6 +7,9 @@ const themeBtn = document.getElementById("theme");
 const requirePinCb = document.getElementById("require-pin");
 const pinSection = document.getElementById("pin-section");
 const pinDisplay = document.getElementById("pin-display");
+const pinInput = document.getElementById("pin-input");
+const setPinBtn = document.getElementById("set-pin");
+const pinRow = document.querySelector(".pin-row");
 const searchUrl = document.getElementById("search-url");
 
 const SVG_SUN = `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
@@ -65,7 +68,36 @@ requirePinCb.addEventListener("change", () => {
   chrome.storage.sync.set({ requirePin: on });
 });
 
+function enterPinEditMode() {
+  pinInput.value = pinDisplay.textContent;
+  pinRow.classList.add("editing");
+  setPinBtn.textContent = "Save PIN";
+  pinInput.focus();
+  pinInput.select();
+}
+
+function exitPinEditMode(save) {
+  if (save) {
+    const val = pinInput.value;
+    if (!/^\d{4}$/.test(val)) { flash("PIN must be 4 digits"); return; }
+    setPin(val);
+    chrome.storage.sync.set({ pin: val });
+  }
+  pinRow.classList.remove("editing");
+  setPinBtn.textContent = "Set PIN manually";
+}
+
+setPinBtn.addEventListener("click", () => {
+  pinRow.classList.contains("editing") ? exitPinEditMode(true) : enterPinEditMode();
+});
+
+pinInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") exitPinEditMode(true);
+  if (e.key === "Escape") exitPinEditMode(false);
+});
+
 document.getElementById("new-pin").addEventListener("click", () => {
+  exitPinEditMode(false);
   const pin = randomPin();
   setPin(pin);
   chrome.storage.sync.set({ pin });
