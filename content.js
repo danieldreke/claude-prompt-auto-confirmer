@@ -24,8 +24,20 @@
 
     function handleWarning() {
       handled = true;
-      const btn = document.querySelector(selector);
-      if (btn) btn.click();
+      console.log("[AutoConfirmer] handleWarning called, polling for button...");
+      let attempts = 0;
+      const interval = setInterval(() => {
+        const btn = document.querySelector(selector);
+        attempts++;
+        if (btn) {
+          clearInterval(interval);
+          console.log(`[AutoConfirmer] button found on attempt ${attempts}, clicking`);
+          btn.click();
+        } else if (attempts >= 30) {
+          clearInterval(interval);
+          console.log("[AutoConfirmer] button never appeared after 3s");
+        }
+      }, 100);
     }
 
     const observer = new MutationObserver(() => {
@@ -33,11 +45,20 @@
         if (!findWarningEl()) handled = false;
         return;
       }
-      if (findWarningEl()) handleWarning();
+      const warningEl = findWarningEl();
+      if (warningEl) {
+        console.log("[AutoConfirmer] warning element detected:", warningEl.outerHTML);
+        handleWarning();
+      }
     });
 
     observer.observe(document.body, { childList: true, subtree: true });
+    console.log("[AutoConfirmer] observer started, selector:", selector);
 
-    if (findWarningEl()) handleWarning();
+    const earlyWarning = findWarningEl();
+    if (earlyWarning) {
+      console.log("[AutoConfirmer] warning already present on init:", earlyWarning.outerHTML);
+      handleWarning();
+    }
   });
 })();
