@@ -3,6 +3,7 @@ const BASE_URL = "https://claude.ai/new?q=%s";
 
 const input = document.getElementById("selector");
 const status = document.getElementById("status");
+const toast = document.getElementById("toast");
 const themeBtn = document.getElementById("theme");
 const requirePinCb = document.getElementById("require-pin");
 const pinSection = document.getElementById("pin-section");
@@ -15,9 +16,18 @@ const searchUrl = document.getElementById("search-url");
 const SVG_SUN = `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
 const SVG_MOON = `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
 
-function flash(msg) {
+let toastTimer;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("visible"), 2500);
+}
+
+function flash(msg, copied) {
   status.textContent = msg;
   setTimeout(() => { status.textContent = ""; }, 1600);
+  if (copied) showToast(`Copied: ${copied}`);
 }
 
 function applyTheme(dark) {
@@ -82,6 +92,7 @@ function exitPinEditMode(save) {
     if (!/^\d{4}$/.test(val)) { flash("PIN must be 4 digits"); return; }
     setPin(val);
     chrome.storage.sync.set({ pin: val });
+    showToast(`PIN changed to ${val}`);
   }
   pinRow.classList.remove("editing");
   setPinBtn.textContent = "Set PIN manually";
@@ -101,12 +112,32 @@ document.getElementById("new-pin").addEventListener("click", () => {
   const pin = randomPin();
   setPin(pin);
   chrome.storage.sync.set({ pin });
+  showToast(`PIN changed to ${pin}`);
 });
 
 document.getElementById("copy-url").addEventListener("click", () => {
-  navigator.clipboard.writeText(searchUrl.value).then(() => flash("Copied"));
+  navigator.clipboard.writeText(searchUrl.value).then(() => flash("Copied", searchUrl.value));
 });
 
-document.getElementById("open-settings").addEventListener("click", () => {
-  chrome.tabs.create({ url: "chrome://settings/searchEngines" });
-});
+const openSettingsBtn = document.getElementById("open-settings");
+if (navigator.userAgent.includes("Firefox")) {
+  const FF_URL = "about:preferences#search";
+  const wrapper = document.createElement("div");
+  wrapper.className = "row";
+  wrapper.style = "margin-top: 4px; align-items: center; flex-wrap: wrap; gap: 8px;";
+  const note = Object.assign(document.createElement("span"), {
+    className: "field-desc",
+    style: "margin: 0;",
+    textContent: "Go to about:preferences#search to manage search engines.",
+  });
+  const copyBtn = Object.assign(document.createElement("button"), { textContent: "Copy URL" });
+  copyBtn.addEventListener("click", () =>
+    navigator.clipboard.writeText(FF_URL).then(() => flash("Copied", FF_URL))
+  );
+  wrapper.append(note, copyBtn);
+  openSettingsBtn.replaceWith(wrapper);
+} else {
+  openSettingsBtn.addEventListener("click", () => {
+    chrome.tabs.create({ url: "chrome://settings/searchEngines" });
+  });
+}

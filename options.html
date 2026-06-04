@@ -80,6 +80,15 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       cursor: default; user-select: all;
     }
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #f0fdf4; color: #15803d; border: 1px solid #86efac;
+      padding: 8px 16px; border-radius: 8px; font-size: 0.8rem;
+      white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+      opacity: 0; pointer-events: none; transition: opacity 0.15s;
+      z-index: 999;
+    }
+    #toast.visible { opacity: 1; }
   </style>
 </head>
 <body>
@@ -138,6 +147,7 @@
     </details>
   </div>
 
+  <div id="toast"></div>
   <script src="options.js"></script>
 </body>
 </html>
